@@ -52,7 +52,7 @@ select,input{background:var(--line);color:var(--text)}input{width:110px;text-ali
 .cxst{transform-box:fill-box;transform-origin:center}
 #menu{position:relative}.cxt{position:absolute;top:10px;right:10px;margin:0;padding:6px 10px}
 </style></head><body>
-<div id="gate" style="position:fixed;inset:0;z-index:99;display:flex;align-items:center;justify-content:center;padding:16px;background:var(--bg)"><div class="card" style="max-width:340px;width:100%"><h2>🏏 Cricket Rush</h2><p id="gm" class="mut">Loading…</p><button id="gb" class="hide" style="width:100%">🔐 Sign in with Google</button><a class="back" style="text-align:center;margin-top:10px" href="/">← Playverse</a></div></div>
+<div id="gate" style="position:fixed;inset:0;z-index:99;display:flex;align-items:center;justify-content:center;padding:16px;background:var(--bg)"><div class="card" style="max-width:340px;width:100%"><h2>🏏 Cricket Rush</h2><p id="gm" class="mut">Loading…</p><a class="back" style="text-align:center;margin-top:10px" href="/">← Playverse</a></div></div>
 <div id="cel" class="hide"></div>
 <div class="wrap">
 <div id="menu" class="card"><button id="cxt" class="alt cxt" aria-label="Theme">🌙</button><a class="back" href="/">← Playverse</a>
@@ -417,10 +417,10 @@ scene();reset();
 </script>
 <script type="module">
 import{initializeApp}from"https://www.gstatic.com/firebasejs/12.4.0/firebase-app.js";
-import{getAuth,GoogleAuthProvider,signInWithPopup,signInWithRedirect,linkWithPopup,signInWithCredential,onAuthStateChanged,signOut}from"https://www.gstatic.com/firebasejs/12.4.0/firebase-auth.js";
+import{getAuth,onAuthStateChanged,signOut}from"https://www.gstatic.com/firebasejs/12.4.0/firebase-auth.js";
 import{getFirestore,doc,setDoc,updateDoc,onSnapshot,runTransaction,getDoc,increment,serverTimestamp,collection,query,orderBy,limit,getDocs}from"https://www.gstatic.com/firebasejs/12.4.0/firebase-firestore.js";
 const app=initializeApp({apiKey:"AIzaSyDHcp44KXR6Gax_Vf3fwdinWBgJB4l_92Y",authDomain:"clue-rush-a7bbe.firebaseapp.com",projectId:"clue-rush-a7bbe",storageBucket:"clue-rush-a7bbe.firebasestorage.app",messagingSenderId:"439710542707",appId:"1:439710542707:web:b55e0a8f2c309b86e8b306"}),auth=getAuth(app),fs=getFirestore(app);
-const rr=c=>doc(fs,"cricketRooms",c),gb=document.getElementById("gb"),gm=document.getElementById("gm");let done=false;
+const rr=c=>doc(fs,"cricketRooms",c),gm=document.getElementById("gm");let done=false;
 window.PV={user:null,name:"",
   async add(w,p){w=w?1:0;p=1;try{await setDoc(doc(fs,"cricket",PV.user.uid),{name:PV.name,won:increment(w),played:increment(p),at:serverTimestamp()},{merge:true})}catch(e){}},
   async create(c,d){try{const r=rr(c),s=await getDoc(r);if(s.exists())return false;await setDoc(r,{...d,at:serverTimestamp()});return true}catch(e){return false}},
@@ -428,12 +428,8 @@ window.PV={user:null,name:"",
   async top(){try{return(await getDocs(query(collection(fs,"cricket"),orderBy("won","desc"),limit(10)))).docs.map(d=>({id:d.id,...d.data()}))}catch(e){return[]}},
   sub(c,cb){return onSnapshot(rr(c),s=>cb(s.exists()?s.data():null),()=>{})},
   async upd(c,d){try{await updateDoc(rr(c),d)}catch(e){}}};
-const enter=u=>{if(done)return;done=true;PV.user=u;PV.name=String(u.displayName||(u.email||"Player").split("@")[0]).split(" ")[0].slice(0,12);document.dispatchEvent(new Event("signed"))};
-gb.onclick=async()=>{const pr=new GoogleAuthProvider(),cu=auth.currentUser;try{
-  if(cu&&cu.isAnonymous){try{await linkWithPopup(cu,pr)}catch(e){if(e&&e.code==="auth/credential-already-in-use")await signInWithCredential(auth,GoogleAuthProvider.credentialFromError(e));else throw e}}
-  else await signInWithPopup(auth,pr);
-  if(auth.currentUser&&!auth.currentUser.isAnonymous)enter(auth.currentUser)}
-  catch(e){const c=e&&e.code;if(c==="auth/popup-blocked"||c==="auth/operation-not-supported-in-this-environment")signInWithRedirect(auth,pr);else if(c!=="auth/popup-closed-by-user"&&c!=="auth/cancelled-popup-request")gm.textContent="Sign-in failed. Please try again."}};
+const enter=u=>{if(done)return;done=true;PV.user=u;PV.name=String(u.displayName||(u.email||"Player").split("@")[0]).trim().slice(0,24);document.dispatchEvent(new Event("signed"))};
+
 onAuthStateChanged(auth,u=>{if(u&&!u.isAnonymous)enter(u);else if(!done){location.replace("/?next="+encodeURIComponent(location.pathname+location.search))}});
 document.getElementById("lbb").onclick=async()=>{const x=document.getElementById("lbx"),q=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));if(!x.classList.contains("hide")){x.classList.add("hide");return}x.textContent="Loading…";x.classList.remove("hide");const r=(await PV.top()).filter(r=>r.won>0);x.innerHTML=r.length?r.map((r,i)=>`<p style="margin:4px 0;text-align:left">${i+1}. ${q(r.name||"Player")} — <b>${Number(r.won)||0}</b> wins · ${Number(r.played)||0} played</p>`).join(""):"<p class=\"mut\">No scores yet. Win a match to get on the board!</p>"};
 document.getElementById("so").onclick=()=>signOut(auth).finally(()=>location.reload());
